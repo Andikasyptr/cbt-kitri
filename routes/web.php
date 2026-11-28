@@ -75,6 +75,7 @@ Route::middleware(['auth', 'role:guru'])->prefix('guru')->name('guru.')->group(f
 
     Route::get('ujian/{ujian}/nilai', [Guru\NilaiController::class, 'index'])->name('nilai.index');
     Route::get('ujian/{ujian}/nilai/export', [Guru\NilaiController::class, 'export'])->name('nilai.export');
+        Route::post('ujian/{ujian}/nilai/reset-massal', [Guru\NilaiController::class, 'resetMassal'])->name('nilai.reset.massal');
     Route::delete('hasil/{hasil}', [Guru\NilaiController::class, 'reset'])->name('nilai.reset');
 
     // Bank soal

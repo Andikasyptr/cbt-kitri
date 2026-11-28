@@ -1,6 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Nilai: ' . $ujian->judul)
 @section('content')
+@php $totalSoal = $ujian->soals()->count(); @endphp
 
 <div class="flex flex-wrap items-center gap-3 mb-4 text-sm">
     <a href="{{ route('guru.ujian.show', $ujian) }}" class="text-blue-600 hover:underline">&larr; Kembali ke ujian</a>
@@ -16,10 +17,27 @@
     @endforeach
 </div>
 
+{{-- Reset massal --}}
+<div class="card mb-4 p-4">
+    <div class="mb-2 text-sm font-semibold text-slate-900">Reset massal</div>
+    <form id="form-reset" action="{{ route('guru.nilai.reset.massal', $ujian) }}" method="POST"
+          class="flex flex-col gap-2 sm:flex-row sm:items-center">
+        @csrf
+        <select name="mode" id="mode-reset" class="px-3 py-2 sm:w-64">
+            <option value="belum_selesai">Hanya yang belum selesai</option>
+            <option value="pilihan">Siswa yang dicentang</option>
+            <option value="semua">SEMUA siswa (hapus semua nilai)</option>
+        </select>
+        <button class="btn-danger">Reset</button>
+        <span class="text-xs text-slate-500">Nilai dihapus permanen, siswa bisa mengerjakan ulang.</span>
+    </form>
+</div>
+
 <div class="bg-white rounded-xl shadow overflow-x-auto mb-6">
     <table class="w-full text-sm">
         <thead class="bg-slate-50 text-left">
             <tr>
+                <th class="p-3 w-10"><input type="checkbox" id="cek-semua" title="Pilih semua"></th>
                 <th class="p-3">No</th><th class="p-3">Nama</th><th class="p-3">NIS</th><th class="p-3">Kelas</th>
                 <th class="p-3">Status</th><th class="p-3">Benar</th><th class="p-3">Nilai</th>
                 <th class="p-3">Pelanggaran</th><th class="p-3"></th>
@@ -28,6 +46,7 @@
         <tbody>
         @forelse ($hasils as $i => $h)
             <tr class="border-t">
+                <td class="p-3"><input type="checkbox" class="cek-baris" value="{{ $h->id }}"></td>
                 <td class="p-3">{{ $i + 1 }}</td>
                 <td class="p-3">{{ $h->siswa->name }}</td>
                 <td class="p-3">{{ $h->siswa->nomor_induk ?? '-' }}</td>
@@ -39,7 +58,7 @@
                         <span class="text-yellow-700">Mengerjakan</span>
                     @endif
                 </td>
-                <td class="p-3">{{ $h->benar }} / {{ $ujian->soals()->count() }}</td>
+                <td class="p-3">{{ $h->benar }} / {{ $totalSoal }}</td>
                 <td class="p-3 font-bold">{{ $h->nilai ?? '-' }}</td>
                 <td class="p-3 {{ $h->pelanggaran > 0 ? 'text-red-600 font-semibold' : '' }}">{{ $h->pelanggaran }}</td>
                 <td class="p-3 text-right">
@@ -51,7 +70,7 @@
                 </td>
             </tr>
         @empty
-            <tr><td colspan="9" class="p-6 text-center text-slate-400">Belum ada siswa yang mengerjakan.</td></tr>
+            <tr><td colspan="10" class="p-6 text-center text-slate-400">Belum ada siswa yang mengerjakan.</td></tr>
         @endforelse
         </tbody>
     </table>
@@ -67,4 +86,36 @@
         </div>
     </div>
 @endif
+
+@push('scripts')
+<script>
+    const cekSemua = document.getElementById('cek-semua');
+    const barisCek = () => [...document.querySelectorAll('.cek-baris')];
+    if (cekSemua) cekSemua.addEventListener('change', () => barisCek().forEach(c => c.checked = cekSemua.checked));
+
+    document.getElementById('form-reset').addEventListener('submit', function (e) {
+        const mode = document.getElementById('mode-reset').value;
+        this.querySelectorAll('input[name="ids[]"]').forEach(i => i.remove());
+
+        if (mode === 'pilihan') {
+            const ids = barisCek().filter(c => c.checked).map(c => c.value);
+            if (!ids.length) { e.preventDefault(); alert('Centang minimal satu siswa.'); return; }
+            ids.forEach(v => {
+                const i = document.createElement('input');
+                i.type = 'hidden'; i.name = 'ids[]'; i.value = v;
+                this.appendChild(i);
+            });
+        }
+
+        const label = {
+            belum_selesai: 'semua hasil yang BELUM SELESAI',
+            pilihan: 'hasil siswa yang dicentang',
+            semua: 'SEMUA hasil dan nilai ujian ini',
+        }[mode];
+        if (prompt(`Anda akan mereset ${label}.\nKetik RESET untuk melanjutkan:`) !== 'RESET') {
+            e.preventDefault();
+        }
+    });
+</script>
+@endpush
 @endsection
