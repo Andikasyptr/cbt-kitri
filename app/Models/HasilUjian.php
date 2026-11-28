@@ -83,4 +83,33 @@ class HasilUjian extends Model
             'nilai'      => $total > 0 ? round($benar / $total * 100, 2) : 0,
         ]);
     }
+
+        // Hitung skor dari tabel jawaban (tidak mengubah data)
+    public function hitungSkor(): array
+    {
+        $total = $this->ujian->soals()->count();
+
+        $benar = DB::table('jawabans')
+            ->join('soals', 'soals.id', '=', 'jawabans.soal_id')
+            ->where('jawabans.hasil_ujian_id', $this->id)
+            ->whereColumn('jawabans.jawaban', 'soals.kunci')
+            ->count();
+
+        return [
+            'total' => $total,
+            'benar' => $benar,
+            'nilai' => $total > 0 ? round($benar / $total * 100, 2) : 0,
+        ];
+    }
+
+    // Perbarui benar & nilai dari jawaban yang tersimpan (hanya untuk yang sudah selesai)
+    public function hitungUlang(): void
+    {
+        if (! $this->selesai_at) {
+            return;
+        }
+
+        $s = $this->hitungSkor();
+        $this->update(['benar' => $s['benar'], 'nilai' => $s['nilai']]);
+    }
 }

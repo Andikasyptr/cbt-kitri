@@ -84,6 +84,10 @@ Route::middleware(['auth', 'role:guru'])->prefix('guru')->name('guru.')->group(f
     Route::post('bank/sinkron', [BankSoalController::class, 'sinkron'])->name('bank.sinkron');
     Route::get('bank/{bank}/gambar', [BankSoalController::class, 'gambar'])->name('bank.gambar');
     Route::delete('bank/{bank}', [BankSoalController::class, 'destroy'])->name('bank.destroy');
+
+        Route::get('hasil/{hasil}/review', [Guru\NilaiController::class, 'review'])->name('nilai.review');
+    Route::post('hasil/{hasil}/hitung-ulang', [Guru\NilaiController::class, 'hitungUlang'])->name('nilai.hitung');
+    Route::post('ujian/{ujian}/nilai/hitung-ulang', [Guru\NilaiController::class, 'hitungUlangSemua'])->name('nilai.hitung.semua');
 });
 
 // ===================== SISWA =====================
