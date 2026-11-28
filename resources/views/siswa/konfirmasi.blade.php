@@ -20,6 +20,7 @@
             <li>Setiap pelanggaran dicatat dan dilihat guru. Pada pelanggaran ke-{{ $batas }}, ujian <b>otomatis dikumpulkan</b>.</li>
             <li>Jawaban tersimpan otomatis. Waktu terus berjalan walaupun halaman ditutup.</li>
             <li>Ujian hanya bisa dikerjakan <b>satu kali</b>.</li>
+            <li>Ujian hanya bisa <b>dikumpulkan setelah semua soal dijawab</b>. Jika waktu habis, ujian otomatis terkumpul.</li>
         </ul>
     </div>
 

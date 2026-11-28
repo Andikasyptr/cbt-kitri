@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 class UjianController extends Controller
 {
     private const BATAS_PELANGGARAN = 2;
+    private const TOLERANSI_DETIK = 3; // selisih jam browser dan server
 
     private function milikSiswa(HasilUjian $hasil): void
     {
@@ -127,6 +128,15 @@ class UjianController extends Controller
         }
     }
 
+    // ID soal yang belum punya jawaban tersimpan untuk hasil ini
+    private function soalBelumDijawab(HasilUjian $hasil): array
+    {
+        $semua = $hasil->ujian->soals()->pluck('id');
+        $dijawab = $hasil->jawabans()->whereNotNull('jawaban')->pluck('soal_id');
+
+        return $semua->diff($dijawab)->values()->all();
+    }
+
     // ---------- Halaman ujian ----------
     public function kerjakan(HasilUjian $hasil)
     {
@@ -199,7 +209,7 @@ class UjianController extends Controller
         return response()->json(['ok' => true]);
     }
 
-    // Catat pelanggaran (keluar fullscreen, pindah tab, dll)
+    // Catat pelanggaran (keluar fullscreen, pindah tab, dll). Batas tercapai -> terkumpul otomatis.
     public function pelanggaran(HasilUjian $hasil)
     {
         $this->milikSiswa($hasil);
@@ -219,10 +229,31 @@ class UjianController extends Controller
         return response()->json(['selesai' => false, 'pelanggaran' => $hasil->pelanggaran]);
     }
 
-    public function selesai(HasilUjian $hasil)
+    // Kumpulkan ujian. Selama waktu masih ada, semua soal wajib sudah terjawab dan tersimpan.
+    public function selesai(Request $request, HasilUjian $hasil)
     {
         $this->milikSiswa($hasil);
-        $hasil->selesaikan();
+
+        if (! $hasil->sudahSelesai()) {
+            $waktuHabis = $hasil->sisaDetik() <= self::TOLERANSI_DETIK;
+            $belum = $waktuHabis ? [] : $this->soalBelumDijawab($hasil);
+
+            if (! empty($belum)) {
+                $pesan = count($belum) . ' soal belum terjawab. Semua soal harus dijawab sebelum ujian dikumpulkan.';
+
+                if ($request->expectsJson()) {
+                    return response()->json(['ok' => false, 'pesan' => $pesan, 'belum' => $belum], 422);
+                }
+
+                return redirect()->route('siswa.ujian.kerjakan', $hasil)->withErrors(['selesai' => $pesan]);
+            }
+
+            $hasil->selesaikan();
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true, 'redirect' => route('siswa.ujian.hasil', $hasil)]);
+        }
 
         return redirect()->route('siswa.ujian.hasil', $hasil);
     }
