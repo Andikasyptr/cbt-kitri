@@ -29,10 +29,15 @@ class UjianController extends Controller
         ];
     }
 
+    // Admin melihat semua ujian, guru hanya miliknya sendiri
     public function index()
     {
-        $ujians = auth()->user()->ujians()
-            ->with(['mapel', 'kelas.jurusan'])
+        $query = auth()->user()->role === 'admin'
+            ? Ujian::query()
+            : auth()->user()->ujians();
+
+        $ujians = $query
+            ->with(['mapel', 'kelas.jurusan', 'guru'])
             ->withCount(['soals', 'hasils'])
             ->latest()->get();
 
@@ -108,9 +113,7 @@ class UjianController extends Controller
         $this->pastikanMilikGuru($ujian->guru_id);
         $ujian->delete();
 
-        $tujuan = auth()->user()->role === 'admin' ? 'admin.soal.index' : 'guru.ujian.index';
-
-        return redirect()->route($tujuan)->with('success', 'Ujian dihapus.');
+        return redirect()->route('guru.ujian.index')->with('success', 'Ujian dihapus.');
     }
 
     public function resetToken(Ujian $ujian)

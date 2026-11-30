@@ -74,13 +74,15 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 });
 
 // ===================== GURU (khusus guru) =====================
+// Group ini harus berada SEBELUM group guru+admin, supaya ujian/create
+// tidak ditangkap oleh ujian/{ujian}.
 Route::middleware(['auth', 'role:guru'])->prefix('guru')->name('guru.')->group(function () {
     Route::get('/', [Guru\DashboardController::class, 'index'])->name('dashboard');
 
-    // Daftar, buat, dan simpan ujian tetap khusus guru
+    // Buat ujian baru tetap khusus guru
     // (supaya guru_id ujian baru tidak jatuh ke akun admin)
     Route::resource('ujian', Guru\UjianController::class)
-        ->only(['index', 'create', 'store'])
+        ->only(['create', 'store'])
         ->parameters(['ujian' => 'ujian']);
 
     // Bank soal
@@ -95,9 +97,9 @@ Route::middleware(['auth', 'role:guru'])->prefix('guru')->name('guru.')->group(f
 // Nama route tetap guru.* supaya view guru bisa dipakai ulang.
 // Kepemilikan ujian dicek di controller lewat pastikanMilikGuru() (admin lolos).
 Route::middleware(['auth', 'role:guru,admin'])->prefix('guru')->name('guru.')->group(function () {
-    // Ujian
+    // Ujian (index ikut dibuka untuk admin)
     Route::resource('ujian', Guru\UjianController::class)
-        ->only(['show', 'edit', 'update', 'destroy'])
+        ->only(['index', 'show', 'edit', 'update', 'destroy'])
         ->parameters(['ujian' => 'ujian']);
     Route::post('ujian/{ujian}/token', [Guru\UjianController::class, 'resetToken'])->name('ujian.token');
     Route::post('ujian/{ujian}/toggle', [Guru\UjianController::class, 'toggle'])->name('ujian.toggle');
