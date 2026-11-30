@@ -1,6 +1,9 @@
 @extends('layouts.app')
 @section('title', 'Edit Ujian')
 @section('content')
+
+<a href="{{ route('guru.ujian.show', $ujian) }}" class="mb-4 inline-block text-sm text-blue-600 hover:underline">&larr; Kembali ke ujian</a>
+
 <form action="{{ route('guru.ujian.update', $ujian) }}" method="POST" class="card max-w-3xl space-y-4 p-6">
     @csrf @method('PUT')
     @include('guru.ujian._form')
