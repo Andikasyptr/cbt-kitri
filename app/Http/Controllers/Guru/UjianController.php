@@ -108,7 +108,9 @@ class UjianController extends Controller
         $this->pastikanMilikGuru($ujian->guru_id);
         $ujian->delete();
 
-        return redirect()->route('guru.ujian.index')->with('success', 'Ujian dihapus.');
+        $tujuan = auth()->user()->role === 'admin' ? 'admin.soal.index' : 'guru.ujian.index';
+
+        return redirect()->route($tujuan)->with('success', 'Ujian dihapus.');
     }
 
     public function resetToken(Ujian $ujian)
