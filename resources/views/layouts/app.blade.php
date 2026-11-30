@@ -63,6 +63,7 @@
             ['admin.siswa.index', 'Akun Siswa', 'admin.siswa.*', 'user'],
             ['admin.soal.index', 'Daftar Soal', 'admin.soal.*', 'exam'],
             ['admin.sesi.index', 'Sesi Ujian', 'admin.sesi.*', 'grid'],
+            ['admin.monitoring.index', 'Monitoring Sesi', 'admin.monitoring.*', 'exam'],
         ],
         'guru' => [
             ['guru.dashboard', 'Dashboard', 'guru.dashboard', 'home'],

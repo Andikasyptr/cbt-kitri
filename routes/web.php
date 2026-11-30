@@ -13,6 +13,7 @@ use App\Http\Controllers\Guru;
 use App\Http\Controllers\Guru\BankSoalController;
 use App\Http\Controllers\Siswa;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Admin\MonitoringController;
 
 // ===================== UMUM =====================
 Route::get('/', fn () => redirect()->route('login'));
@@ -66,6 +67,10 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     // Daftar soal (hanya lihat)
     Route::get('soal', [AdminSoalController::class, 'index'])->name('soal.index');
     Route::get('soal/{ujian}', [AdminSoalController::class, 'show'])->name('soal.show');
+
+        // Monitoring sesi
+    Route::get('monitoring', [MonitoringController::class, 'index'])->name('monitoring.index');
+    Route::post('monitoring/selesaikan', [MonitoringController::class, 'selesaikan'])->name('monitoring.selesaikan');
 });
 
 // ===================== GURU =====================
