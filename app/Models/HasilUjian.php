@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\DB; // <-- Tambahkan baris ini di sini
+use Illuminate\Support\Facades\DB;
 
 class HasilUjian extends Model
 {
@@ -45,15 +45,11 @@ class HasilUjian extends Model
         return $this->selesai_at !== null;
     }
 
-    // Batas akhir pengerjaan siswa ini: mana yang lebih awal antara
-    // (waktu mulai + durasi) dan (waktu selesai ujian yang dijadwalkan).
+    // Batas akhir pengerjaan = waktu mulai siswa + durasi ujian.
+    // Jadwal mulai/selesai ujian TIDAK memotong waktu pengerjaan.
     public function batasWaktu()
     {
-        $batasDurasi = $this->mulai_at->copy()->addMinutes($this->ujian->durasi_menit);
-
-        return $batasDurasi->lt($this->ujian->waktu_selesai)
-            ? $batasDurasi
-            : $this->ujian->waktu_selesai;
+        return $this->mulai_at->copy()->addMinutes($this->ujian->durasi_menit);
     }
 
     // Sisa waktu dalam detik (minimal 0)
@@ -69,22 +65,16 @@ class HasilUjian extends Model
             return;
         }
 
-        $total = $this->ujian->soals()->count();
-
-        $benar = DB::table('jawabans')
-            ->join('soals', 'soals.id', '=', 'jawabans.soal_id')
-            ->where('jawabans.hasil_ujian_id', $this->id)
-            ->whereColumn('jawabans.jawaban', 'soals.kunci')
-            ->count();
+        $s = $this->hitungSkor();
 
         $this->update([
             'selesai_at' => now(),
-            'benar'      => $benar,
-            'nilai'      => $total > 0 ? round($benar / $total * 100, 2) : 0,
+            'benar'      => $s['benar'],
+            'nilai'      => $s['nilai'],
         ]);
     }
 
-        // Hitung skor dari tabel jawaban (tidak mengubah data)
+    // Hitung skor dari tabel jawaban (tidak mengubah data)
     public function hitungSkor(): array
     {
         $total = $this->ujian->soals()->count();
@@ -102,7 +92,7 @@ class HasilUjian extends Model
         ];
     }
 
-    // Perbarui benar & nilai dari jawaban yang tersimpan (hanya untuk yang sudah selesai)
+    // Perbarui benar & nilai dari jawaban tersimpan (hanya yang sudah selesai)
     public function hitungUlang(): void
     {
         if (! $this->selesai_at) {
