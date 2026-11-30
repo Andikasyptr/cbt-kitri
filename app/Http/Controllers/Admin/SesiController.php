@@ -20,6 +20,10 @@ class SesiController extends Controller
     {
         $aktif = Pengaturan::ambil('sesi_aktif', 'semua');
 
+        $perHalaman = in_array((int) $request->per_page, [25, 50, 100, 250, 500])
+            ? (int) $request->per_page
+            : 25;
+
         $siswa = User::siswa()->with('kelas.jurusan')
             ->when($request->q, fn ($q, $s) => $q->where(fn ($w) => $w
                 ->where('name', 'like', "%$s%")
@@ -28,14 +32,14 @@ class SesiController extends Controller
             ->when($request->sesi === 'kosong', fn ($q) => $q->whereNull('sesi'))
             ->when(in_array($request->sesi, ['1', '2']), fn ($q) => $q->where('sesi', $request->sesi))
             ->orderBy('name')
-            ->paginate(25)
+            ->paginate($perHalaman)
             ->withQueryString();
 
         return view('admin.sesi.index', [
             'aktif'     => $aktif,
             'ringkas'   => [
-                '1'     => User::siswa()->where('sesi', 1)->count(),
-                '2'     => User::siswa()->where('sesi', 2)->count(),
+                '1'      => User::siswa()->where('sesi', 1)->count(),
+                '2'      => User::siswa()->where('sesi', 2)->count(),
                 'kosong' => User::siswa()->whereNull('sesi')->count(),
             ],
             'sedang'    => $this->sedangMengerjakan()->count(),

@@ -131,6 +131,11 @@
         <option value="2" @selected(request('sesi') === '2')>Sesi 2</option>
         <option value="kosong" @selected(request('sesi') === 'kosong')>Belum ada sesi</option>
     </select>
+    <select name="per_page" class="px-3 py-2 sm:w-32" title="Jumlah siswa per halaman" onchange="this.form.submit()">
+        @foreach ([25, 50, 100, 250, 500] as $n)
+            <option value="{{ $n }}" @selected((int) request('per_page', 25) === $n)>{{ $n }} / hal</option>
+        @endforeach
+    </select>
     <button class="btn bg-slate-800 text-white hover:bg-slate-900">Cari</button>
 </form>
 
@@ -178,7 +183,14 @@
         </tbody>
     </table>
 </div>
-<div class="mt-4">{{ $siswa->links() }}</div>
+
+<div class="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+    <p class="text-xs text-slate-500">
+        Menampilkan {{ number_format($siswa->firstItem() ?? 0) }}&ndash;{{ number_format($siswa->lastItem() ?? 0) }}
+        dari {{ number_format($siswa->total()) }} siswa
+    </p>
+    <div>{{ $siswa->links() }}</div>
+</div>
 
 @push('scripts')
 <script>
