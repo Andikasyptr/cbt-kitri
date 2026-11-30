@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\JurusanController;
 use App\Http\Controllers\Admin\KelasController;
 use App\Http\Controllers\Admin\MapelController;
+use App\Http\Controllers\Admin\SesiController;
 use App\Http\Controllers\Admin\SoalController as AdminSoalController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AuthController;
@@ -35,11 +36,13 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
         ->parameters(['kelas' => 'kelas']);
     Route::resource('mapel', MapelController::class)->only(['index', 'store', 'destroy']);
 
+    // Akun guru
     Route::get('guru', [UserController::class, 'index'])->defaults('role', 'guru')->name('guru.index');
     Route::post('guru', [UserController::class, 'store'])->defaults('role', 'guru')->name('guru.store');
     Route::get('guru/template', [UserController::class, 'template'])->defaults('role', 'guru')->name('guru.template');
     Route::post('guru/import', [UserController::class, 'import'])->defaults('role', 'guru')->name('guru.import');
 
+    // Akun siswa
     Route::get('siswa', [UserController::class, 'index'])->defaults('role', 'siswa')->name('siswa.index');
     Route::post('siswa', [UserController::class, 'store'])->defaults('role', 'siswa')->name('siswa.store');
     Route::get('siswa/template', [UserController::class, 'template'])->defaults('role', 'siswa')->name('siswa.template');
@@ -54,6 +57,13 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::put('akun/{user}', [UserController::class, 'update'])->name('akun.update');
     Route::delete('akun/{user}', [UserController::class, 'destroy'])->name('akun.destroy');
 
+    // Sesi ujian
+    Route::get('sesi', [SesiController::class, 'index'])->name('sesi.index');
+    Route::post('sesi/aktif', [SesiController::class, 'aktif'])->name('sesi.aktif');
+    Route::post('sesi/atur', [SesiController::class, 'atur'])->name('sesi.atur');
+    Route::post('sesi/import', [SesiController::class, 'import'])->name('sesi.import');
+
+    // Daftar soal (hanya lihat)
     Route::get('soal', [AdminSoalController::class, 'index'])->name('soal.index');
     Route::get('soal/{ujian}', [AdminSoalController::class, 'show'])->name('soal.show');
 });
@@ -62,10 +72,12 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 Route::middleware(['auth', 'role:guru'])->prefix('guru')->name('guru.')->group(function () {
     Route::get('/', [Guru\DashboardController::class, 'index'])->name('dashboard');
 
+    // Ujian
     Route::resource('ujian', Guru\UjianController::class)->parameters(['ujian' => 'ujian']);
     Route::post('ujian/{ujian}/token', [Guru\UjianController::class, 'resetToken'])->name('ujian.token');
     Route::post('ujian/{ujian}/toggle', [Guru\UjianController::class, 'toggle'])->name('ujian.toggle');
 
+    // Soal
     Route::post('ujian/{ujian}/soal', [Guru\SoalController::class, 'store'])->name('soal.store');
     Route::get('ujian/{ujian}/soal/template', [Guru\SoalController::class, 'template'])->name('soal.template');
     Route::post('ujian/{ujian}/soal/import', [Guru\SoalController::class, 'import'])->name('soal.import');
@@ -73,9 +85,13 @@ Route::middleware(['auth', 'role:guru'])->prefix('guru')->name('guru.')->group(f
     Route::put('soal/{soal}', [Guru\SoalController::class, 'update'])->name('soal.update');
     Route::delete('soal/{soal}', [Guru\SoalController::class, 'destroy'])->name('soal.destroy');
 
+    // Nilai
     Route::get('ujian/{ujian}/nilai', [Guru\NilaiController::class, 'index'])->name('nilai.index');
     Route::get('ujian/{ujian}/nilai/export', [Guru\NilaiController::class, 'export'])->name('nilai.export');
-        Route::post('ujian/{ujian}/nilai/reset-massal', [Guru\NilaiController::class, 'resetMassal'])->name('nilai.reset.massal');
+    Route::post('ujian/{ujian}/nilai/reset-massal', [Guru\NilaiController::class, 'resetMassal'])->name('nilai.reset.massal');
+    Route::post('ujian/{ujian}/nilai/hitung-ulang', [Guru\NilaiController::class, 'hitungUlangSemua'])->name('nilai.hitung.semua');
+    Route::get('hasil/{hasil}/review', [Guru\NilaiController::class, 'review'])->name('nilai.review');
+    Route::post('hasil/{hasil}/hitung-ulang', [Guru\NilaiController::class, 'hitungUlang'])->name('nilai.hitung');
     Route::delete('hasil/{hasil}', [Guru\NilaiController::class, 'reset'])->name('nilai.reset');
 
     // Bank soal
@@ -84,10 +100,6 @@ Route::middleware(['auth', 'role:guru'])->prefix('guru')->name('guru.')->group(f
     Route::post('bank/sinkron', [BankSoalController::class, 'sinkron'])->name('bank.sinkron');
     Route::get('bank/{bank}/gambar', [BankSoalController::class, 'gambar'])->name('bank.gambar');
     Route::delete('bank/{bank}', [BankSoalController::class, 'destroy'])->name('bank.destroy');
-
-        Route::get('hasil/{hasil}/review', [Guru\NilaiController::class, 'review'])->name('nilai.review');
-    Route::post('hasil/{hasil}/hitung-ulang', [Guru\NilaiController::class, 'hitungUlang'])->name('nilai.hitung');
-    Route::post('ujian/{ujian}/nilai/hitung-ulang', [Guru\NilaiController::class, 'hitungUlangSemua'])->name('nilai.hitung.semua');
 });
 
 // ===================== SISWA =====================

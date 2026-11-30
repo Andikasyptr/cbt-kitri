@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -19,6 +20,12 @@ class AuthController extends Controller
             'password' => 'required|string',
         ]);
 
+        // Tolak lebih awal (tanpa hashing password) jika siswa di luar sesi aktif
+        $calon = User::where('username', $cred['username'])->first();
+        if ($calon && $calon->role === 'siswa' && ! $calon->diblokir && ($pesan = $calon->pesanSesiTertutup())) {
+            return back()->withErrors(['username' => $pesan])->onlyInput('username');
+        }
+
         if (! Auth::attempt($cred, $request->boolean('remember'))) {
             return back()
                 ->withErrors(['username' => 'Username atau password salah.'])
@@ -27,7 +34,6 @@ class AuthController extends Controller
 
         $user = Auth::user();
 
-        // Siswa yang diblokir (misalnya belum membayar SPP) tidak boleh masuk
         if ($user->role === 'siswa' && $user->diblokir) {
             $pesan = 'Akun Anda diblokir sementara.'
                 . ($user->alasan_blokir ? ' Alasan: ' . $user->alasan_blokir . '.' : '')

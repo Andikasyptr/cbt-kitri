@@ -68,4 +68,29 @@ class User extends Authenticatable
     {
         return $query->where('role', 'siswa');
     }
+
+        // Pesan penolakan jika siswa ini tidak boleh masuk pada sesi aktif; null jika boleh
+    public function pesanSesiTertutup(): ?string
+    {
+        if ($this->role !== 'siswa') {
+            return null;
+        }
+
+        $aktif = Pengaturan::ambil('sesi_aktif', 'semua');
+
+        if ($aktif === 'semua') {
+            return null;
+        }
+        if ($aktif === 'tutup') {
+            return 'Ujian sedang ditutup sementara. Silakan menunggu arahan pengawas.';
+        }
+        if ((string) $this->sesi === $aktif) {
+            return null;
+        }
+        if (! $this->sesi) {
+            return 'Akun Anda belum dimasukkan ke sesi ujian. Hubungi pengawas atau admin.';
+        }
+
+        return "Saat ini sesi {$aktif} sedang berlangsung. Anda terdaftar di sesi {$this->sesi}. Silakan masuk sesuai jadwal sesi Anda.";
+    }
 }
