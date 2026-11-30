@@ -2,10 +2,16 @@
 @section('title', $ujian->judul ?? 'Detail Ujian')
 @section('content')
 
-<div class="mb-4 flex flex-wrap items-center gap-3 text-sm">
+<div class="mb-4 flex flex-wrap items-center gap-2 text-sm">
     <a href="{{ route('admin.soal.index') }}" class="text-blue-600 hover:underline">&larr; Kembali ke daftar soal</a>
-    <a href="{{ route('guru.nilai.index', $ujian) }}"
-       class="ml-auto rounded-lg bg-green-600 px-4 py-2 text-white hover:bg-green-700">Lihat nilai &amp; reset siswa</a>
+    <div class="ml-auto flex flex-wrap gap-2">
+        <a href="{{ route('guru.ujian.edit', $ujian) }}"
+           class="rounded-lg bg-slate-800 px-4 py-2 text-white hover:bg-slate-900">Edit ujian</a>
+        <a href="{{ route('guru.ujian.show', $ujian) }}"
+           class="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700">Kelola soal</a>
+        <a href="{{ route('guru.nilai.index', $ujian) }}"
+           class="rounded-lg bg-green-600 px-4 py-2 text-white hover:bg-green-700">Lihat nilai &amp; reset siswa</a>
+    </div>
 </div>
 
 <div class="mb-6 grid gap-4 lg:grid-cols-3">
@@ -13,7 +19,6 @@
         <div class="mb-2 flex flex-wrap items-center gap-2">
             @include('guru.ujian._badge', ['u' => $ujian])
             <span class="text-slate-500">{{ $ujian->mapel->nama ?? '-' }}</span>
-            <span class="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">Hanya lihat</span>
         </div>
         <div><span class="text-slate-500">Guru:</span> {{ $ujian->guru->name ?? '-' }}</div>
         <div><span class="text-slate-500">Kelas:</span> {{ $ujian->kelas->map->nama_lengkap->implode(', ') ?: '-' }}</div>
@@ -34,10 +39,13 @@
 <div class="space-y-4">
     @forelse ($ujian->soals as $i => $s)
         <div class="card p-5">
-            <div class="mb-2 flex items-center justify-between">
+            <div class="mb-2 flex items-center justify-between gap-2">
                 <span class="text-sm font-semibold text-blue-700">Soal {{ $i + 1 }}</span>
-                {{-- kunci --}}
-                <span class="rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-700">Kunci: {{ $s->kunci ?? '-' }}</span>
+                <div class="flex items-center gap-3">
+                    {{-- kunci --}}
+                    <span class="rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-700">Kunci: {{ $s->kunci ?? '-' }}</span>
+                    <a href="{{ route('guru.soal.edit', $s) }}" class="text-sm text-blue-600 hover:underline">Edit</a>
+                </div>
             </div>
             <p class="mb-4 whitespace-pre-line">{{ $s->pertanyaan }}</p>
 

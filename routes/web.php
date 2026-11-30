@@ -64,7 +64,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('sesi/atur', [SesiController::class, 'atur'])->name('sesi.atur');
     Route::post('sesi/import', [SesiController::class, 'import'])->name('sesi.import');
 
-    // Daftar soal (hanya lihat)
+    // Daftar soal (lihat daftar, kelola lewat route guru.* yang dibuka untuk admin)
     Route::get('soal', [AdminSoalController::class, 'index'])->name('soal.index');
     Route::get('soal/{ujian}', [AdminSoalController::class, 'show'])->name('soal.show');
 
@@ -77,8 +77,28 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 Route::middleware(['auth', 'role:guru'])->prefix('guru')->name('guru.')->group(function () {
     Route::get('/', [Guru\DashboardController::class, 'index'])->name('dashboard');
 
+    // Daftar, buat, dan simpan ujian tetap khusus guru
+    // (supaya guru_id ujian baru tidak jatuh ke akun admin)
+    Route::resource('ujian', Guru\UjianController::class)
+        ->only(['index', 'create', 'store'])
+        ->parameters(['ujian' => 'ujian']);
+
+    // Bank soal
+    Route::get('bank', [BankSoalController::class, 'index'])->name('bank.index');
+    Route::post('bank/tambah', [BankSoalController::class, 'tambah'])->name('bank.tambah');
+    Route::post('bank/sinkron', [BankSoalController::class, 'sinkron'])->name('bank.sinkron');
+    Route::get('bank/{bank}/gambar', [BankSoalController::class, 'gambar'])->name('bank.gambar');
+    Route::delete('bank/{bank}', [BankSoalController::class, 'destroy'])->name('bank.destroy');
+});
+
+// ===================== UJIAN, SOAL, NILAI (guru + admin) =====================
+// Nama route tetap guru.* supaya view guru bisa dipakai ulang.
+// Kepemilikan ujian dicek di controller lewat pastikanMilikGuru() (admin lolos).
+Route::middleware(['auth', 'role:guru,admin'])->prefix('guru')->name('guru.')->group(function () {
     // Ujian
-    Route::resource('ujian', Guru\UjianController::class)->parameters(['ujian' => 'ujian']);
+    Route::resource('ujian', Guru\UjianController::class)
+        ->only(['show', 'edit', 'update', 'destroy'])
+        ->parameters(['ujian' => 'ujian']);
     Route::post('ujian/{ujian}/token', [Guru\UjianController::class, 'resetToken'])->name('ujian.token');
     Route::post('ujian/{ujian}/toggle', [Guru\UjianController::class, 'toggle'])->name('ujian.toggle');
 
@@ -90,18 +110,7 @@ Route::middleware(['auth', 'role:guru'])->prefix('guru')->name('guru.')->group(f
     Route::put('soal/{soal}', [Guru\SoalController::class, 'update'])->name('soal.update');
     Route::delete('soal/{soal}', [Guru\SoalController::class, 'destroy'])->name('soal.destroy');
 
-    // Bank soal
-    Route::get('bank', [BankSoalController::class, 'index'])->name('bank.index');
-    Route::post('bank/tambah', [BankSoalController::class, 'tambah'])->name('bank.tambah');
-    Route::post('bank/sinkron', [BankSoalController::class, 'sinkron'])->name('bank.sinkron');
-    Route::get('bank/{bank}/gambar', [BankSoalController::class, 'gambar'])->name('bank.gambar');
-    Route::delete('bank/{bank}', [BankSoalController::class, 'destroy'])->name('bank.destroy');
-});
-
-// ===================== NILAI (guru + admin) =====================
-// Nama route tetap guru.nilai.* supaya view tidak perlu diubah.
-// Kepemilikan ujian dicek di NilaiController::pastikanMilikGuru().
-Route::middleware(['auth', 'role:guru,admin'])->prefix('guru')->name('guru.')->group(function () {
+    // Nilai
     Route::get('ujian/{ujian}/nilai', [Guru\NilaiController::class, 'index'])->name('nilai.index');
     Route::get('ujian/{ujian}/nilai/export', [Guru\NilaiController::class, 'export'])->name('nilai.export');
     Route::post('ujian/{ujian}/nilai/reset-massal', [Guru\NilaiController::class, 'resetMassal'])->name('nilai.reset.massal');
