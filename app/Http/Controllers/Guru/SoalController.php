@@ -207,4 +207,15 @@ class SoalController extends Controller
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ]);
     }
+
+        public function pastikanMilikGuru($guruId): void
+    {
+        $user = auth()->user();
+
+        abort_unless(
+            $user->role === 'admin' || (int) $guruId === (int) $user->id,
+            403,
+            'Ini bukan ujian Anda.'
+        );
+    }
 }
