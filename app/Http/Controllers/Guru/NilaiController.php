@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Guru;
 use App\Http\Controllers\Controller;
 use App\Models\{HasilUjian, Ujian, User};
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -171,7 +172,16 @@ class NilaiController extends Controller
 
     public function reset(HasilUjian $hasil)
     {
+        $hasil->load('ujian');
         $this->pastikanMilikGuru($hasil->ujian->guru_id);
+
+        Log::info('Reset nilai siswa', [
+            'oleh'  => auth()->id(),
+            'role'  => auth()->user()->role,
+            'hasil' => $hasil->id,
+            'ujian' => $hasil->ujian_id,
+        ]);
+
         $hasil->delete();
 
         return back()->with('success', 'Hasil siswa direset. Siswa dapat mengerjakan ulang.');
@@ -199,8 +209,28 @@ class NilaiController extends Controller
         }
 
         $n = $query->count();
+
+        Log::info('Reset massal nilai', [
+            'oleh'  => auth()->id(),
+            'role'  => auth()->user()->role,
+            'ujian' => $ujian->id,
+            'mode'  => $data['mode'],
+            'jumlah' => $n,
+        ]);
+
         $query->delete();
 
         return back()->with('success', "$n hasil direset. Siswa tersebut dapat mengerjakan ulang.");
+    }
+
+    // Admin boleh mengakses semua ujian, guru hanya miliknya sendiri
+    protected function pastikanMilikGuru($guruId): void
+    {
+        $user = auth()->user();
+
+        abort_unless(
+            $user->role === 'admin' || (int) $guruId === (int) $user->id,
+            403
+        );
     }
 }

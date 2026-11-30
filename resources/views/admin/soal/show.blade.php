@@ -2,7 +2,11 @@
 @section('title', $ujian->judul ?? 'Detail Ujian')
 @section('content')
 
-<a href="{{ route('admin.soal.index') }}" class="mb-4 inline-block text-sm text-blue-600 hover:underline">&larr; Kembali ke daftar soal</a>
+<div class="mb-4 flex flex-wrap items-center gap-3 text-sm">
+    <a href="{{ route('admin.soal.index') }}" class="text-blue-600 hover:underline">&larr; Kembali ke daftar soal</a>
+    <a href="{{ route('guru.nilai.index', $ujian) }}"
+       class="ml-auto rounded-lg bg-green-600 px-4 py-2 text-white hover:bg-green-700">Lihat nilai &amp; reset siswa</a>
+</div>
 
 <div class="mb-6 grid gap-4 lg:grid-cols-3">
     <div class="card space-y-1 p-5 text-sm lg:col-span-2">

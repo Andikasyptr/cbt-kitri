@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\JurusanController;
 use App\Http\Controllers\Admin\KelasController;
 use App\Http\Controllers\Admin\MapelController;
+use App\Http\Controllers\Admin\MonitoringController;
 use App\Http\Controllers\Admin\SesiController;
 use App\Http\Controllers\Admin\SoalController as AdminSoalController;
 use App\Http\Controllers\Admin\UserController;
@@ -13,7 +14,6 @@ use App\Http\Controllers\Guru;
 use App\Http\Controllers\Guru\BankSoalController;
 use App\Http\Controllers\Siswa;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Admin\MonitoringController;
 
 // ===================== UMUM =====================
 Route::get('/', fn () => redirect()->route('login'));
@@ -68,12 +68,12 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('soal', [AdminSoalController::class, 'index'])->name('soal.index');
     Route::get('soal/{ujian}', [AdminSoalController::class, 'show'])->name('soal.show');
 
-        // Monitoring sesi
+    // Monitoring sesi
     Route::get('monitoring', [MonitoringController::class, 'index'])->name('monitoring.index');
     Route::post('monitoring/selesaikan', [MonitoringController::class, 'selesaikan'])->name('monitoring.selesaikan');
 });
 
-// ===================== GURU =====================
+// ===================== GURU (khusus guru) =====================
 Route::middleware(['auth', 'role:guru'])->prefix('guru')->name('guru.')->group(function () {
     Route::get('/', [Guru\DashboardController::class, 'index'])->name('dashboard');
 
@@ -90,7 +90,18 @@ Route::middleware(['auth', 'role:guru'])->prefix('guru')->name('guru.')->group(f
     Route::put('soal/{soal}', [Guru\SoalController::class, 'update'])->name('soal.update');
     Route::delete('soal/{soal}', [Guru\SoalController::class, 'destroy'])->name('soal.destroy');
 
-    // Nilai
+    // Bank soal
+    Route::get('bank', [BankSoalController::class, 'index'])->name('bank.index');
+    Route::post('bank/tambah', [BankSoalController::class, 'tambah'])->name('bank.tambah');
+    Route::post('bank/sinkron', [BankSoalController::class, 'sinkron'])->name('bank.sinkron');
+    Route::get('bank/{bank}/gambar', [BankSoalController::class, 'gambar'])->name('bank.gambar');
+    Route::delete('bank/{bank}', [BankSoalController::class, 'destroy'])->name('bank.destroy');
+});
+
+// ===================== NILAI (guru + admin) =====================
+// Nama route tetap guru.nilai.* supaya view tidak perlu diubah.
+// Kepemilikan ujian dicek di NilaiController::pastikanMilikGuru().
+Route::middleware(['auth', 'role:guru,admin'])->prefix('guru')->name('guru.')->group(function () {
     Route::get('ujian/{ujian}/nilai', [Guru\NilaiController::class, 'index'])->name('nilai.index');
     Route::get('ujian/{ujian}/nilai/export', [Guru\NilaiController::class, 'export'])->name('nilai.export');
     Route::post('ujian/{ujian}/nilai/reset-massal', [Guru\NilaiController::class, 'resetMassal'])->name('nilai.reset.massal');
@@ -98,13 +109,6 @@ Route::middleware(['auth', 'role:guru'])->prefix('guru')->name('guru.')->group(f
     Route::get('hasil/{hasil}/review', [Guru\NilaiController::class, 'review'])->name('nilai.review');
     Route::post('hasil/{hasil}/hitung-ulang', [Guru\NilaiController::class, 'hitungUlang'])->name('nilai.hitung');
     Route::delete('hasil/{hasil}', [Guru\NilaiController::class, 'reset'])->name('nilai.reset');
-
-    // Bank soal
-    Route::get('bank', [BankSoalController::class, 'index'])->name('bank.index');
-    Route::post('bank/tambah', [BankSoalController::class, 'tambah'])->name('bank.tambah');
-    Route::post('bank/sinkron', [BankSoalController::class, 'sinkron'])->name('bank.sinkron');
-    Route::get('bank/{bank}/gambar', [BankSoalController::class, 'gambar'])->name('bank.gambar');
-    Route::delete('bank/{bank}', [BankSoalController::class, 'destroy'])->name('bank.destroy');
 });
 
 // ===================== SISWA =====================
